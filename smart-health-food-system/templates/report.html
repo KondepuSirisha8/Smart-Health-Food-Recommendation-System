@@ -1,0 +1,139 @@
+{% extends "base.html" %}
+{% block title %}Health Reports{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h4 class="page-title"><i class="fas fa-chart-bar text-primary me-2"></i>Weekly Health Report</h4>
+  <p class="text-muted">7-day summary from {{ week_start.strftime('%d %b') }} to today</p>
+</div>
+
+<!-- Health Score -->
+<div class="row g-3 mb-4">
+  <div class="col-md-4">
+    <div class="card shadow-sm h-100">
+      <div class="card-body text-center py-4">
+        <div class="health-score-ring mx-auto mb-3">
+          <svg viewBox="0 0 100 100" width="130">
+            <circle cx="50" cy="50" r="45" fill="none" stroke="#e9ecef" stroke-width="10"/>
+            <circle cx="50" cy="50" r="45" fill="none"
+              stroke="{{ '#198754' if health_score >= 70 else '#ffc107' if health_score >= 40 else '#dc3545' }}"
+              stroke-width="10" stroke-dasharray="{{ (health_score / 100 * 283)|int }} 283"
+              stroke-linecap="round" transform="rotate(-90 50 50)"/>
+          </svg>
+          <div class="score-center">
+            <span class="score-num">{{ health_score }}</span>
+            <span class="score-sub">/100</span>
+          </div>
+        </div>
+        <h6 class="fw-bold">Health Score</h6>
+        <span class="badge bg-{{ 'success' if health_score >= 70 else 'warning' if health_score >= 40 else 'danger' }} fs-6">
+          {{ 'Excellent' if health_score >= 80 else 'Good' if health_score >= 60 else 'Fair' if health_score >= 40 else 'Needs Improvement' }}
+        </span>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-8">
+    <div class="card shadow-sm h-100">
+      <div class="card-header bg-white fw-semibold"><i class="fas fa-lightbulb text-warning me-2"></i>AI Health Insights</div>
+      <div class="card-body">
+        {% for ins in insights %}
+        <div class="insight-item mb-2 p-2 rounded">{{ ins }}</div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Weekly Charts -->
+<div class="row g-3 mb-4">
+  <div class="col-md-8">
+    <div class="card shadow-sm">
+      <div class="card-header bg-white fw-semibold"><i class="fas fa-chart-line text-primary me-2"></i>Daily Calorie Intake</div>
+      <div class="card-body"><canvas id="calChart" height="140"></canvas></div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="card shadow-sm h-100">
+      <div class="card-header bg-white fw-semibold"><i class="fas fa-chart-pie text-success me-2"></i>Avg Macro Split</div>
+      <div class="card-body"><canvas id="avgMacroChart" height="200"></canvas></div>
+    </div>
+  </div>
+</div>
+
+<!-- Daily Breakdown Table -->
+<div class="card shadow-sm">
+  <div class="card-header bg-white fw-semibold"><i class="fas fa-table text-info me-2"></i>Daily Breakdown</div>
+  <div class="card-body p-0">
+    <div class="table-responsive">
+      <table class="table table-hover mb-0">
+        <thead class="table-light">
+          <tr><th>Date</th><th>Calories</th><th>Protein</th><th>Fat</th><th>Carbs</th><th>Meals</th><th>Status</th></tr>
+        </thead>
+        <tbody>
+          {% set target = profile.daily_calorie_requirement if profile else 2000 %}
+          {% for date_str, data in daily_data.items() %}
+          {% set pct = ((data.calories / target * 100)|int) if target else 0 %}
+          <tr>
+            <td class="small fw-semibold">{{ date_str }}</td>
+            <td>
+              <div class="d-flex align-items-center gap-2">
+                <span class="small fw-bold">{{ data.calories|int }}</span>
+                <div class="progress flex-grow-1" style="height:6px">
+                  <div class="progress-bar bg-{{ 'success' if 80 <= pct <= 110 else 'warning' if pct < 80 else 'danger' }}"
+                       style="width:{{ [pct,100]|min }}%"></div>
+                </div>
+              </div>
+            </td>
+            <td class="small text-info">{{ data.protein|round(1) }}g</td>
+            <td class="small text-warning">{{ data.fat|round(1) }}g</td>
+            <td class="small text-success">{{ data.carbs|round(1) }}g</td>
+            <td class="small text-muted">{{ data.count }}</td>
+            <td>
+              {% if data.calories == 0 %}<span class="badge bg-light text-muted">No Data</span>
+              {% elif pct < 60 %}<span class="badge bg-warning text-dark">Under</span>
+              {% elif pct <= 110 %}<span class="badge bg-success">On Track</span>
+              {% else %}<span class="badge bg-danger">Over</span>{% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const dailyData = {{ daily_data | tojson }};
+const target = {{ (profile.daily_calorie_requirement|int) if profile else 2000 }};
+const labels = Object.keys(dailyData).map(d => new Date(d).toLocaleDateString('en-IN',{weekday:'short',day:'numeric'}));
+const calVals = Object.values(dailyData).map(d => d.calories);
+const proteinVals = Object.values(dailyData).map(d => d.protein);
+const carbVals = Object.values(dailyData).map(d => d.carbs);
+const fatVals = Object.values(dailyData).map(d => d.fat);
+
+new Chart(document.getElementById('calChart'), {
+  type: 'line',
+  data: {
+    labels,
+    datasets: [
+      { label: 'Calories', data: calVals, borderColor: '#198754', backgroundColor: 'rgba(25,135,84,0.1)', fill: true, tension: 0.3, pointRadius: 5 },
+      { label: 'Target', data: Array(7).fill(target), borderColor: '#dc3545', borderDash: [6,3], pointRadius: 0 }
+    ]
+  },
+  options: { responsive: true, plugins: { legend: { position: 'top' } }, scales: { y: { beginAtZero: true } } }
+});
+
+const avgP = proteinVals.reduce((a,b)=>a+b,0)/7;
+const avgF = fatVals.reduce((a,b)=>a+b,0)/7;
+const avgC = carbVals.reduce((a,b)=>a+b,0)/7;
+new Chart(document.getElementById('avgMacroChart'), {
+  type: 'doughnut',
+  data: {
+    labels: [`Protein (${avgP.toFixed(1)}g)`, `Fat (${avgF.toFixed(1)}g)`, `Carbs (${avgC.toFixed(1)}g)`],
+    datasets: [{ data: [avgP, avgF, avgC], backgroundColor: ['#0dcaf0','#ffc107','#198754'], borderWidth: 2 }]
+  },
+  options: { responsive: true, cutout: '55%', plugins: { legend: { position: 'bottom', labels: { boxWidth: 12 } } } }
+});
+</script>
+{% endblock %}

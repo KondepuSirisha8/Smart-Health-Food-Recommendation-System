@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% block title %}{{ action }} Food{% endblock %}
+{% block content %}
+<div class="page-header d-flex justify-content-between align-items-center">
+  <h4 class="page-title"><i class="fas fa-{{ 'plus' if action=='Add' else 'edit' }} text-success me-2"></i>{{ action }} Food Item</h4>
+  <a href="{{ url_for('admin.foods') }}" class="btn btn-outline-secondary btn-sm"><i class="fas fa-arrow-left me-1"></i>Back</a>
+</div>
+
+<div class="card shadow-sm">
+  <div class="card-body">
+    <form method="POST">
+      <div class="row g-3">
+        <div class="col-md-6">
+          <label class="form-label fw-semibold">Food Name *</label>
+          <input type="text" name="food_name" class="form-control" value="{{ food.food_name if food else '' }}" required/>
+        </div>
+        <div class="col-md-3">
+          <label class="form-label fw-semibold">Category</label>
+          <select name="category" class="form-select">
+            {% for c in ['breakfast','lunch','dinner','snack','fruit','vegetable','protein','healthy','hyderabad_special'] %}
+            <option value="{{ c }}" {{ 'selected' if food and food.category == c }}>{{ c|replace('_',' ')|title }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-md-3">
+          <label class="form-label fw-semibold">Sub Category</label>
+          <input type="text" name="sub_category" class="form-control" value="{{ food.sub_category if food else '' }}" placeholder="e.g. south_indian"/>
+        </div>
+        <div class="col-md-2"><label class="form-label fw-semibold">Calories (kcal)</label>
+          <input type="number" name="calories" class="form-control" value="{{ food.calories if food else '' }}" step="0.1" required/></div>
+        <div class="col-md-2"><label class="form-label fw-semibold">Protein (g)</label>
+          <input type="number" name="protein" class="form-control" value="{{ food.protein if food else '' }}" step="0.1"/></div>
+        <div class="col-md-2"><label class="form-label fw-semibold">Fat (g)</label>
+          <input type="number" name="fat" class="form-control" value="{{ food.fat if food else '' }}" step="0.1"/></div>
+        <div class="col-md-2"><label class="form-label fw-semibold">Carbs (g)</label>
+          <input type="number" name="carbohydrates" class="form-control" value="{{ food.carbohydrates if food else '' }}" step="0.1"/></div>
+        <div class="col-md-2"><label class="form-label fw-semibold">Fiber (g)</label>
+          <input type="number" name="fiber" class="form-control" value="{{ food.fiber if food else '' }}" step="0.1"/></div>
+        <div class="col-md-2"><label class="form-label fw-semibold">Sodium (mg)</label>
+          <input type="number" name="sodium" class="form-control" value="{{ food.sodium if food else '' }}" step="0.1"/></div>
+        <div class="col-md-2"><label class="form-label fw-semibold">Glycemic Index</label>
+          <input type="number" name="glycemic_index" class="form-control" value="{{ food.glycemic_index if food else 50 }}" min="0" max="100"/></div>
+        <div class="col-md-2"><label class="form-label fw-semibold">Serving Size</label>
+          <input type="text" name="serving_size" class="form-control" value="{{ food.serving_size if food else '100g' }}"/></div>
+
+        <div class="col-md-6">
+          <label class="form-label fw-semibold">Suitable Conditions</label>
+          <div class="row g-1">
+            {% for c in ['diabetes','obesity','hypertension','heart_disease','thyroid','kidney_disease','underweight','anemia','protein_deficiency','muscle_gain'] %}
+            <div class="col-6"><div class="form-check">
+              <input class="form-check-input" type="checkbox" name="suitable_conditions" value="{{ c }}" id="sc_{{ c }}"
+                {{ 'checked' if food and food.suitable_conditions and c in food.suitable_conditions }}>
+              <label class="form-check-label small" for="sc_{{ c }}">{{ c|replace('_',' ')|title }}</label>
+            </div></div>
+            {% endfor %}
+          </div>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label fw-semibold">Avoid Conditions</label>
+          <div class="row g-1">
+            {% for c in ['diabetes','obesity','hypertension','heart_disease','thyroid','kidney_disease'] %}
+            <div class="col-6"><div class="form-check">
+              <input class="form-check-input" type="checkbox" name="avoid_conditions" value="{{ c }}" id="ac_{{ c }}"
+                {{ 'checked' if food and food.avoid_conditions and c in food.avoid_conditions }}>
+              <label class="form-check-label small" for="ac_{{ c }}">{{ c|replace('_',' ')|title }}</label>
+            </div></div>
+            {% endfor %}
+          </div>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label fw-semibold">Allergens</label>
+          {% for a in ['nuts','milk','gluten','eggs','seafood','soy'] %}
+          <div class="form-check">
+            <input class="form-check-input" type="checkbox" name="allergens" value="{{ a }}" id="al_{{ a }}"
+              {{ 'checked' if food and food.allergens and a in food.allergens }}>
+            <label class="form-check-label small" for="al_{{ a }}">{{ a|title }}</label>
+          </div>
+          {% endfor %}
+        </div>
+        <div class="col-md-4">
+          <label class="form-label fw-semibold">Diet Type</label>
+          {% for d in ['veg','vegetarian','vegan','eggetarian','non-veg','jain'] %}
+          <div class="form-check">
+            <input class="form-check-input" type="checkbox" name="diet_type" value="{{ d }}" id="dt_{{ d }}"
+              {{ 'checked' if food and food.diet_type and d in food.diet_type }}>
+            <label class="form-check-label small" for="dt_{{ d }}">{{ d|title }}</label>
+          </div>
+          {% endfor %}
+        </div>
+        <div class="col-12 mt-2">
+          <button type="submit" class="btn btn-success btn-health me-2">
+            <i class="fas fa-save me-2"></i>{{ action }} Food Item
+          </button>
+          <a href="{{ url_for('admin.foods') }}" class="btn btn-outline-secondary">Cancel</a>
+        </div>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

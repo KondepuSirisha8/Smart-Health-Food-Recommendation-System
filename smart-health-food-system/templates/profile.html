@@ -1,0 +1,172 @@
+{% extends "base.html" %}
+{% block title %}Health Profile{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h4 class="page-title"><i class="fas fa-user-circle text-primary me-2"></i>Health Profile</h4>
+  <p class="text-muted">Set your health details to get personalized food recommendations.</p>
+</div>
+
+<div class="row g-4">
+  <!-- Health Profile Form -->
+  <div class="col-lg-8">
+    <div class="card shadow-sm">
+      <div class="card-header bg-white fw-semibold"><i class="fas fa-heartbeat text-danger me-2"></i>Update Health Profile</div>
+      <div class="card-body">
+        <form method="POST" action="{{ url_for('main.profile') }}">
+          <input type="hidden" name="action" value="update_health"/>
+          <div class="row g-3">
+            <div class="col-md-4">
+              <label class="form-label fw-semibold">Age <span class="text-danger">*</span></label>
+              <input type="number" name="age" class="form-control" value="{{ profile.age if profile else '' }}" min="5" max="100" required/>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label fw-semibold">Gender <span class="text-danger">*</span></label>
+              <select name="gender" class="form-select" required>
+                <option value="">Select</option>
+                {% for g in ['male','female','other'] %}
+                <option value="{{ g }}" {{ 'selected' if profile and profile.gender == g }}>{{ g|title }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label fw-semibold">Activity Level</label>
+              <select name="activity_level" class="form-select">
+                {% for a,l in [('sedentary','Sedentary'),('lightly_active','Lightly Active'),('moderately_active','Moderately Active'),('very_active','Very Active'),('athlete','Athlete')] %}
+                <option value="{{ a }}" {{ 'selected' if profile and profile.activity_level == a }}>{{ l }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Height (cm) <span class="text-danger">*</span></label>
+              <div class="input-group">
+                <input type="number" name="height_cm" class="form-control" value="{{ profile.height_cm if profile else '' }}" step="0.1" min="100" max="250" required/>
+                <span class="input-group-text">cm</span>
+              </div>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Weight (kg) <span class="text-danger">*</span></label>
+              <div class="input-group">
+                <input type="number" name="weight_kg" class="form-control" value="{{ profile.weight_kg if profile else '' }}" step="0.1" min="20" max="300" required/>
+                <span class="input-group-text">kg</span>
+              </div>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Diet Preference</label>
+              <select name="diet_preference" class="form-select">
+                {% for d in ['vegetarian','vegan','eggetarian','non_vegetarian','jain'] %}
+                <option value="{{ d }}" {{ 'selected' if profile and profile.diet_preference == d }}>{{ d|replace('_',' ')|title }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Fitness Goal</label>
+              <select name="fitness_goal" class="form-select">
+                {% for g in ['weight_loss','weight_gain','muscle_gain','fat_loss','maintenance'] %}
+                <option value="{{ g }}" {{ 'selected' if profile and profile.fitness_goal == g }}>{{ g|replace('_',' ')|title }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-12">
+              <label class="form-label fw-semibold">Medical Conditions</label>
+              <div class="row g-2">
+                {% for c in ['diabetes','obesity','hypertension','heart_disease','thyroid','kidney_disease','underweight','anemia'] %}
+                <div class="col-6 col-md-3">
+                  <div class="form-check">
+                    <input class="form-check-input" type="checkbox" name="medical_conditions" value="{{ c }}" id="mc_{{ c }}"
+                      {{ 'checked' if profile and profile.medical_conditions and c in profile.medical_conditions }}>
+                    <label class="form-check-label small" for="mc_{{ c }}">{{ c|replace('_',' ')|title }}</label>
+                  </div>
+                </div>
+                {% endfor %}
+              </div>
+            </div>
+            <div class="col-12">
+              <label class="form-label fw-semibold">Allergies</label>
+              <div class="row g-2">
+                {% for a in ['nuts','milk','gluten','eggs','seafood','soy'] %}
+                <div class="col-6 col-md-2">
+                  <div class="form-check">
+                    <input class="form-check-input" type="checkbox" name="allergies" value="{{ a }}" id="al_{{ a }}"
+                      {{ 'checked' if profile and profile.allergies and a in profile.allergies }}>
+                    <label class="form-check-label small" for="al_{{ a }}">{{ a|title }}</label>
+                  </div>
+                </div>
+                {% endfor %}
+              </div>
+            </div>
+            <div class="col-12">
+              <button type="submit" class="btn btn-primary btn-health">
+                <i class="fas fa-save me-2"></i>Save Health Profile
+              </button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right Panel -->
+  <div class="col-lg-4">
+    <!-- BMI Card -->
+    {% if profile and profile.bmi %}
+    <div class="card shadow-sm mb-3">
+      <div class="card-header bg-white fw-semibold"><i class="fas fa-weight text-info me-2"></i>Current Stats</div>
+      <div class="card-body text-center">
+        <div class="bmi-circle mx-auto mb-2 bmi-{{ (profile.bmi_category or 'normal')|lower|replace(' ','') }}">
+          <span class="bmi-value">{{ profile.bmi }}</span>
+          <span class="bmi-unit">BMI</span>
+        </div>
+        <span class="badge bg-{{ 'success' if profile.bmi_category == 'Normal' else 'warning' }}">{{ profile.bmi_category }}</span>
+        <hr/>
+        <div class="text-start small">
+          <div class="d-flex justify-content-between py-1 border-bottom"><span class="text-muted">BMR</span><strong>{{ profile.bmr|int }} kcal</strong></div>
+          <div class="d-flex justify-content-between py-1 border-bottom"><span class="text-muted">Daily Calories</span><strong>{{ profile.daily_calorie_requirement|int }} kcal</strong></div>
+          <div class="d-flex justify-content-between py-1 border-bottom"><span class="text-muted">Protein</span><strong>{{ profile.protein_requirement }}g</strong></div>
+          <div class="d-flex justify-content-between py-1 border-bottom"><span class="text-muted">Fat</span><strong>{{ profile.fat_requirement }}g</strong></div>
+          <div class="d-flex justify-content-between py-1"><span class="text-muted">Carbs</span><strong>{{ profile.carb_requirement }}g</strong></div>
+        </div>
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- Personal Info -->
+    <div class="card shadow-sm mb-3">
+      <div class="card-header bg-white fw-semibold"><i class="fas fa-user text-secondary me-2"></i>Personal Info</div>
+      <div class="card-body">
+        <form method="POST" action="{{ url_for('main.profile') }}">
+          <input type="hidden" name="action" value="update_personal"/>
+          <div class="mb-3">
+            <label class="form-label small fw-semibold">Full Name</label>
+            <input type="text" name="full_name" class="form-control form-control-sm" value="{{ current_user.full_name }}" required/>
+          </div>
+          <div class="mb-3">
+            <label class="form-label small fw-semibold">Email</label>
+            <input type="email" class="form-control form-control-sm" value="{{ current_user.email }}" disabled/>
+          </div>
+          <button type="submit" class="btn btn-sm btn-outline-primary w-100">Update Name</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Change Password -->
+    <div class="card shadow-sm">
+      <div class="card-header bg-white fw-semibold"><i class="fas fa-lock text-warning me-2"></i>Change Password</div>
+      <div class="card-body">
+        <form method="POST" action="{{ url_for('main.profile') }}">
+          <input type="hidden" name="action" value="change_password"/>
+          <div class="mb-2">
+            <input type="password" name="old_password" class="form-control form-control-sm" placeholder="Current password" required/>
+          </div>
+          <div class="mb-2">
+            <input type="password" name="new_password" class="form-control form-control-sm" placeholder="New password (min 8)" required minlength="8"/>
+          </div>
+          <div class="mb-3">
+            <input type="password" name="confirm_password" class="form-control form-control-sm" placeholder="Confirm new password" required/>
+          </div>
+          <button type="submit" class="btn btn-sm btn-outline-warning w-100">Change Password</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

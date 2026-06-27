@@ -1,0 +1,142 @@
+{% extends "base.html" %}
+{% block title %}Admin Panel{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h4 class="page-title"><i class="fas fa-cogs text-danger me-2"></i>Admin Dashboard</h4>
+  <p class="text-muted">Platform overview and management</p>
+</div>
+
+<!-- Stats -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3">
+    <div class="stat-card stat-card-blue">
+      <div class="stat-icon"><i class="fas fa-users"></i></div>
+      <div class="stat-value">{{ total_users }}</div>
+      <div class="stat-label">Total Users</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-card stat-card-green">
+      <div class="stat-icon"><i class="fas fa-user-check"></i></div>
+      <div class="stat-value">{{ active_users }}</div>
+      <div class="stat-label">Active Users</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-card stat-card-orange">
+      <div class="stat-icon"><i class="fas fa-utensils"></i></div>
+      <div class="stat-value">{{ total_foods }}</div>
+      <div class="stat-label">Food Items</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-card stat-card-purple">
+      <div class="stat-icon"><i class="fas fa-clipboard-list"></i></div>
+      <div class="stat-value">{{ today_logs }}</div>
+      <div class="stat-label">Logs Today</div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  <!-- Daily Usage Chart -->
+  <div class="col-md-7">
+    <div class="card shadow-sm h-100">
+      <div class="card-header bg-white fw-semibold"><i class="fas fa-chart-area text-primary me-2"></i>Daily Active Users (7 Days)</div>
+      <div class="card-body"><canvas id="usageChart" height="140"></canvas></div>
+    </div>
+  </div>
+  <!-- Top Conditions -->
+  <div class="col-md-5">
+    <div class="card shadow-sm h-100">
+      <div class="card-header bg-white fw-semibold"><i class="fas fa-stethoscope text-danger me-2"></i>Most Common Conditions</div>
+      <div class="card-body">
+        {% if top_conditions %}
+        {% for cond, cnt in top_conditions %}
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <span class="small text-capitalize">{{ cond|replace('_',' ')|title }}</span>
+          <div class="d-flex align-items-center gap-2">
+            <div class="progress" style="width:80px;height:8px">
+              <div class="progress-bar bg-danger" style="width:{{ (cnt / top_conditions[0][1] * 100)|int }}%"></div>
+            </div>
+            <span class="badge bg-light text-dark small">{{ cnt }}</span>
+          </div>
+        </div>
+        {% endfor %}
+        {% else %}<p class="text-muted small text-center">No data yet</p>{% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  <!-- Top Foods -->
+  <div class="col-md-5">
+    <div class="card shadow-sm">
+      <div class="card-header bg-white fw-semibold"><i class="fas fa-trophy text-warning me-2"></i>Most Logged Foods</div>
+      <div class="card-body p-0">
+        <ul class="list-group list-group-flush">
+          {% for food_name, cnt in top_foods %}
+          <li class="list-group-item d-flex justify-content-between small">
+            <span>{{ food_name }}</span>
+            <span class="badge bg-success">{{ cnt }} logs</span>
+          </li>
+          {% endfor %}
+          {% if not top_foods %}<li class="list-group-item text-muted small">No logs yet</li>{% endif %}
+        </ul>
+      </div>
+    </div>
+  </div>
+  <!-- Recent Users -->
+  <div class="col-md-7">
+    <div class="card shadow-sm">
+      <div class="card-header bg-white d-flex justify-content-between align-items-center">
+        <span class="fw-semibold"><i class="fas fa-users text-primary me-2"></i>Recent Users</span>
+        <a href="{{ url_for('admin.users') }}" class="btn btn-sm btn-outline-primary">Manage All</a>
+      </div>
+      <div class="card-body p-0">
+        <table class="table table-sm mb-0">
+          <thead class="table-light"><tr><th>Name</th><th>Email</th><th>Joined</th><th>Status</th></tr></thead>
+          <tbody>
+            {% for u in recent_users %}
+            <tr>
+              <td class="small">{{ u.full_name }}</td>
+              <td class="small text-muted">{{ u.email }}</td>
+              <td class="small text-muted">{{ u.created_at.strftime('%d %b') }}</td>
+              <td><span class="badge bg-{{ 'success' if u.is_active else 'danger' }}">{{ 'Active' if u.is_active else 'Blocked' }}</span></td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Quick Links -->
+<div class="row g-3">
+  <div class="col-12">
+    <div class="card shadow-sm">
+      <div class="card-header bg-white fw-semibold"><i class="fas fa-tools me-2"></i>Quick Management</div>
+      <div class="card-body d-flex flex-wrap gap-2">
+        <a href="{{ url_for('admin.users') }}" class="btn btn-outline-primary"><i class="fas fa-users me-2"></i>Manage Users</a>
+        <a href="{{ url_for('admin.foods') }}" class="btn btn-outline-success"><i class="fas fa-utensils me-2"></i>Manage Foods</a>
+        <a href="{{ url_for('admin.add_food') }}" class="btn btn-outline-warning"><i class="fas fa-plus me-2"></i>Add Food Item</a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+new Chart(document.getElementById('usageChart'), {
+  type: 'line',
+  data: {
+    labels: {{ usage_labels | tojson }},
+    datasets: [{ label: 'Active Users', data: {{ usage_data | tojson }},
+      borderColor: '#0d6efd', backgroundColor: 'rgba(13,110,253,0.1)', fill: true, tension: 0.4, pointRadius: 5 }]
+  },
+  options: { responsive: true, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } } }
+});
+</script>
+{% endblock %}

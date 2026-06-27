@@ -1,0 +1,149 @@
+{% extends "base.html" %}
+{% block title %}Meal Planner{% endblock %}
+{% block content %}
+<div class="page-header d-flex flex-wrap justify-content-between align-items-center">
+  <div>
+    <h4 class="page-title"><i class="fas fa-calendar-alt text-info me-2"></i>Meal Planner</h4>
+    <p class="text-muted">AI-generated personalized meal plan for {{ plan_date.strftime('%A, %d %B %Y') }}</p>
+  </div>
+  <form method="POST" action="{{ url_for('main.mealplan') }}?date={{ plan_date }}">
+    <input type="hidden" name="action" value="generate"/>
+    <button type="submit" class="btn btn-primary btn-health">
+      <i class="fas fa-sync-alt me-2"></i>Generate Plan
+    </button>
+  </form>
+</div>
+
+<!-- Week Selector -->
+<div class="week-selector mb-4">
+  {% for d in week_dates %}
+  <a href="{{ url_for('main.mealplan') }}?date={{ d }}"
+     class="week-day-btn {{ 'active' if d == plan_date }}">
+    <span class="day-name">{{ d.strftime('%a') }}</span>
+    <span class="day-num">{{ d.strftime('%d') }}</span>
+  </a>
+  {% endfor %}
+</div>
+
+{% if grouped.breakfast or grouped.lunch or grouped.dinner or grouped.snack %}
+<!-- Meal Summary Row -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3">
+    <div class="stat-card stat-card-green text-center">
+      <div class="stat-value">{{ totals.calories|int }}</div>
+      <div class="stat-label">Total Calories</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-card stat-card-blue text-center">
+      <div class="stat-value">{{ totals.protein|round(1) }}g</div>
+      <div class="stat-label">Total Protein</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-card stat-card-orange text-center">
+      <div class="stat-value">{{ totals.fat|round(1) }}g</div>
+      <div class="stat-label">Total Fat</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-card stat-card-purple text-center">
+      <div class="stat-value">{{ totals.carbohydrates|round(1) }}g</div>
+      <div class="stat-label">Total Carbs</div>
+    </div>
+  </div>
+</div>
+
+<!-- Meal Sections -->
+{% for meal_type, icon, color in [('breakfast','fa-sun','warning'),('lunch','fa-cloud-sun','info'),('dinner','fa-moon','primary'),('snack','fa-apple-alt','success')] %}
+{% set items = grouped[meal_type] %}
+<div class="card shadow-sm mb-3">
+  <div class="card-header bg-white d-flex justify-content-between align-items-center">
+    <span class="fw-semibold"><i class="fas {{ icon }} text-{{ color }} me-2"></i>{{ meal_type|title }}</span>
+    {% if items %}
+    <span class="small text-muted">{{ items|sum(attribute='calories')|int }} kcal</span>
+    {% endif %}
+  </div>
+  {% if items %}
+  <div class="card-body p-0">
+    <div class="table-responsive">
+      <table class="table table-hover mb-0">
+        <thead class="table-light small">
+          <tr><th>Food Item</th><th>Qty</th><th>Cal</th><th>Protein</th><th>Fat</th><th>Carbs</th><th></th></tr>
+        </thead>
+        <tbody>
+          {% for item in items %}
+          <tr>
+            <td>
+              <strong class="small">{{ item.food_name }}</strong>
+              {% if item.food and item.food.glycemic_index and item.food.glycemic_index < 55 %}
+              <span class="badge bg-success ms-1 small">Low GI</span>
+              {% endif %}
+            </td>
+            <td class="small text-muted">{{ item.quantity_grams|int }}g</td>
+            <td class="small fw-bold text-warning">{{ item.calories|int }}</td>
+            <td class="small text-info">{{ item.protein|round(1) }}g</td>
+            <td class="small text-danger">{{ item.fat|round(1) }}g</td>
+            <td class="small text-success">{{ item.carbohydrates|round(1) }}g</td>
+            <td>
+              <form method="POST" action="{{ url_for('main.tracker') }}" class="d-inline">
+                <input type="hidden" name="action" value="add_log"/>
+                <input type="hidden" name="food_id" value="{{ item.food_id }}"/>
+                <input type="hidden" name="meal_type" value="{{ meal_type }}"/>
+                <input type="hidden" name="quantity_grams" value="{{ item.quantity_grams }}"/>
+                <button class="btn btn-xs btn-outline-success py-0 px-2" title="Log this food">
+                  <i class="fas fa-plus"></i>
+                </button>
+              </form>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% else %}
+  <div class="card-body text-muted small text-center py-3">
+    No {{ meal_type }} items planned. <a href="?date={{ plan_date }}" onclick="this.closest('form') || document.querySelector('form').submit()">Generate a plan</a> to fill this.
+  </div>
+  {% endif %}
+</div>
+{% endfor %}
+
+<!-- Macro Chart -->
+<div class="card shadow-sm mt-3">
+  <div class="card-header bg-white fw-semibold"><i class="fas fa-chart-pie text-primary me-2"></i>Daily Macro Distribution</div>
+  <div class="card-body text-center">
+    <canvas id="mealMacroChart" style="max-height:220px"></canvas>
+  </div>
+</div>
+
+{% else %}
+<div class="text-center py-5">
+  <i class="fas fa-calendar-times fa-3x text-muted mb-3 d-block"></i>
+  <h5>No Meal Plan for This Day</h5>
+  <p class="text-muted">Click <strong>Generate Plan</strong> to create a personalized meal plan.</p>
+  <form method="POST" action="{{ url_for('main.mealplan') }}?date={{ plan_date }}">
+    <input type="hidden" name="action" value="generate"/>
+    <button type="submit" class="btn btn-primary btn-health"><i class="fas fa-magic me-2"></i>Generate My Plan</button>
+  </form>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const ctx = document.getElementById('mealMacroChart');
+if (ctx) {
+  new Chart(ctx, {
+    type: 'doughnut',
+    data: {
+      labels: ['Protein ({{ totals.protein|round(1) }}g)', 'Fat ({{ totals.fat|round(1) }}g)', 'Carbs ({{ totals.carbohydrates|round(1) }}g)'],
+      datasets: [{ data: [{{ totals.protein }}, {{ totals.fat }}, {{ totals.carbohydrates }}],
+        backgroundColor: ['#0dcaf0','#ffc107','#198754'], borderWidth: 2 }]
+    },
+    options: { responsive: true, cutout: '60%', plugins: { legend: { position: 'bottom' } } }
+  });
+}
+</script>
+{% endblock %}
